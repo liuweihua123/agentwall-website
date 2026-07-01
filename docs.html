@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>护码墙 AgentWall 文档 | Windows 本地 AI Agent 安全边界</title>
+  <meta
+    name="description"
+    content="护码墙 AgentWall 产品文档，涵盖产品定位、桌面端必要性、安装方式、待审批闭环、系统托盘、本地通知、数据目录和使用流程。"
+  />
+  <style>
+    :root {
+      --bg: #f6f8fd;
+      --surface: #ffffff;
+      --surface-soft: #f6f8ff;
+      --surface-strong: #eef2ff;
+      --text: #111827;
+      --muted: #5d6576;
+      --line: #d9dfef;
+      --brand: #4f46e5;
+      --brand-2: #6559ef;
+      --brand-3: #2f9fff;
+      --warning: #b77002;
+      --danger: #d63d3d;
+      --shadow: 0 18px 40px rgba(37, 52, 103, 0.08);
+      --shadow-soft: 0 10px 24px rgba(37, 52, 103, 0.06);
+      --sidebar: 272px;
+      --toc: 220px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      font-family: "Inter", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(79, 70, 229, 0.1), transparent 24%),
+        linear-gradient(180deg, #fbfcff 0%, var(--bg) 100%);
+    }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    code, pre, .mono { font-family: "JetBrains Mono", "Cascadia Code", monospace; }
+
+    .shell {
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: #edf1fb;
+      border: 1px solid var(--line);
+      font-size: 0.92em;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(18px);
+      background: rgba(251, 252, 255, 0.9);
+      border-bottom: 1px solid rgba(200, 209, 241, 0.75);
+    }
+
+    .topbar-inner {
+      width: min(1440px, calc(100% - 32px));
+      margin: 0 auto;
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.55rem;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2), var(--brand-3));
+      box-shadow: 0 8px 22px rgba(79, 70, 229, 0.24);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-actions a {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.84);
+    }
+
+    .top-actions a.primary {
+      border-color: transparent;
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2), var(--brand-3));
+      box-shadow: 0 12px 24px rgba(79, 70, 229, 0.2);
+    }
+
+    .layout {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(0, 1fr) var(--toc);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 72px;
+      align-self: start;
+      height: calc(100vh - 72px);
+      overflow: auto;
+      padding: 28px 18px 28px 0;
+      border-right: 1px solid rgba(200, 209, 241, 0.85);
+    }
+
+    .sidebar-card {
+      margin-left: 16px;
+      padding: 22px 18px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .sidebar-card h2 {
+      margin: 0;
+      font-size: 1.55rem;
+      line-height: 1.2;
+    }
+
+    .sidebar-card p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 0.95rem;
+    }
+
+    .sidebar-nav {
+      margin-top: 18px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .sidebar-nav a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding: 0 14px;
+      margin-left: 16px;
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .sidebar-nav a.active,
+    .sidebar-nav a:hover,
+    .sidebar-nav a:focus-visible {
+      color: var(--brand);
+      background: var(--surface-strong);
+      outline: none;
+    }
+
+    .nav-bullet {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.65;
+    }
+
+    .main {
+      min-width: 0;
+      padding: 34px 34px 88px;
+    }
+
+    .toc {
+      position: sticky;
+      top: 72px;
+      align-self: start;
+      height: calc(100vh - 72px);
+      overflow: auto;
+      padding: 34px 16px 40px;
+      border-left: 1px solid rgba(200, 209, 241, 0.85);
+    }
+
+    .toc h3 {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .toc-links {
+      display: grid;
+      gap: 10px;
+      font-size: 0.94rem;
+    }
+
+    .toc-links a {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .toc-links a:hover,
+    .toc-links a:focus-visible {
+      color: var(--brand);
+      outline: none;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 26px;
+      align-items: center;
+      margin-bottom: 32px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(79, 70, 229, 0.2);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--brand);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .eyebrow span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--brand);
+    }
+
+    .hero h1 {
+      margin: 16px 0;
+      font-size: clamp(2.2rem, 4vw, 3.25rem);
+      line-height: 1.08;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.85;
+      font-size: 1.04rem;
+      max-width: 760px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .btn {
+      min-height: 46px;
+      padding: 0 18px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .btn.primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2), var(--brand-3));
+      box-shadow: 0 12px 24px rgba(79, 70, 229, 0.2);
+    }
+
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.84);
+      border-color: var(--line);
+      color: var(--text);
+    }
+
+    .hero-panel,
+    .callout,
+    .card,
+    .step,
+    .table-wrap {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .hero-panel {
+      overflow: hidden;
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .dots { display: flex; gap: 8px; }
+    .dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #d6dbed;
+    }
+
+    .hero-panel-body { padding: 16px; }
+    .hero-panel-body img { border-radius: 16px; border: 1px solid var(--line); }
+
+    .doc-section {
+      margin-top: 40px;
+      padding-top: 8px;
+    }
+
+    .doc-section h2 {
+      margin: 0 0 16px;
+      font-size: 2rem;
+      line-height: 1.2;
+    }
+
+    .doc-section h3 {
+      margin: 28px 0 10px;
+      font-size: 1.22rem;
+      line-height: 1.35;
+    }
+
+    .doc-section p,
+    .doc-section li {
+      color: var(--muted);
+      line-height: 1.9;
+      font-size: 1rem;
+    }
+
+    .doc-section ul,
+    .doc-section ol {
+      margin: 12px 0 0;
+      padding-left: 22px;
+    }
+
+    .callout {
+      margin: 18px 0;
+      padding: 16px 18px;
+      border-radius: 18px;
+    }
+
+    .callout.info { border-left: 4px solid var(--brand); }
+    .callout.warn { border-left: 4px solid var(--warning); }
+    .callout.danger { border-left: 4px solid var(--danger); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      padding: 20px;
+      border-radius: 18px;
+    }
+
+    .card h4 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.8;
+      font-size: 0.98rem;
+    }
+
+    .steps {
+      display: grid;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 50px 1fr;
+      gap: 14px;
+      padding: 18px;
+      border-radius: 18px;
+    }
+
+    .step-no {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: rgba(79, 70, 229, 0.08);
+      color: var(--brand);
+      font-weight: 800;
+    }
+
+    .terminal {
+      margin-top: 16px;
+      overflow: hidden;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: #141a28;
+      box-shadow: 0 18px 36px rgba(17,24,39,0.16);
+    }
+
+    .terminal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.68);
+      font-size: 0.84rem;
+    }
+
+    .terminal-body {
+      padding: 18px 20px;
+      color: #d8def0;
+      font-size: 0.92rem;
+      line-height: 1.9;
+      overflow: auto;
+      font-family: "JetBrains Mono", "Cascadia Code", monospace;
+    }
+
+    .warn-text { color: #ffc779; }
+    .ok-text { color: #6ce0aa; }
+    .bad-text { color: #ff8e8e; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 18px;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--surface-soft);
+    }
+
+    td {
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 0.96rem;
+    }
+
+    .footer {
+      margin-top: 48px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(200, 209, 241, 0.8);
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.8;
+    }
+
+    @media (max-width: 1280px) {
+      .layout { grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+      .toc { display: none; }
+      .hero { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        padding: 16px;
+        border-right: 0;
+        border-bottom: 1px solid rgba(200, 209, 241, 0.85);
+      }
+      .sidebar-card,
+      .sidebar-nav a { margin-left: 0; }
+      .main { padding: 24px 16px 70px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner {
+        width: min(1440px, calc(100% - 20px));
+        min-height: 64px;
+      }
+      .brand { font-size: 1.28rem; }
+      .top-actions a {
+        min-height: 40px;
+        padding: 0 12px;
+        font-size: 0.9rem;
+      }
+      .step { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./index.html" aria-label="护码墙 AgentWall 首页">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>护码墙 <span class="mono" style="font-size:0.72em;">AgentWall</span></span>
+      </a>
+
+      <div class="top-actions">
+        <a href="./index.html">官网</a>
+        <a href="#quickstart">快速开始</a>
+        <a class="primary" href="#download">下载说明</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <h2>产品文档</h2>
+        <p>面向 Windows 本地 AI Coding Agent 安全场景的使用文档，重点解释它是什么、为什么要做成桌面端，以及怎么真正用起来。</p>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="文档导航">
+        <a class="active" href="#overview"><span class="nav-bullet"></span>概述</a>
+        <a href="#quickstart"><span class="nav-bullet"></span>快速开始</a>
+        <a href="#desktop-why"><span class="nav-bullet"></span>为什么必须桌面端</a>
+        <a href="#architecture"><span class="nav-bullet"></span>系统架构</a>
+        <a href="#approval"><span class="nav-bullet"></span>待审批闭环</a>
+        <a href="#features"><span class="nav-bullet"></span>核心功能</a>
+        <a href="#tray-notify"><span class="nav-bullet"></span>托盘与通知</a>
+        <a href="#settings"><span class="nav-bullet"></span>设置与持久化</a>
+        <a href="#download"><span class="nav-bullet"></span>下载与安装</a>
+        <a href="#paths"><span class="nav-bullet"></span>数据目录</a>
+        <a href="#limits"><span class="nav-bullet"></span>边界与限制</a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <section class="hero" id="overview">
+        <div class="hero-copy">
+          <div class="eyebrow"><span aria-hidden="true"></span>Windows 本地安全边界</div>
+          <h1>护码墙 AgentWall 文档</h1>
+          <p>
+            护码墙 AgentWall 是一个面向 AI 编程代理的本地安全控制层。它不是云端面板，也不是单纯的网页展示工具，
+            而是跑在你的 Windows 设备上的桌面客户端和本地守卫系统。它的工作重点，是在 AI 代理真正执行命令、访问敏感文件、
+            发起未知网络请求或进行高风险操作之前，替你接住这些动作。
+          </p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#quickstart">开始阅读</a>
+            <a class="btn secondary" href="./index.html">返回官网</a>
+          </div>
+        </div>
+
+        <div class="hero-panel">
+          <div class="hero-panel-top">
+            <div class="dots" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <div class="mono">AgentWall Docs Preview</div>
+            <div>Desktop First</div>
+          </div>
+          <div class="hero-panel-body">
+            <img src="./assets/docs-preview.png" alt="AgentWall 文档页预览" />
+          </div>
+        </div>
+      </section>
+
+      <section class="doc-section" id="quickstart">
+        <h2>快速开始</h2>
+        <p>如果你想先把产品跑起来，再回来看细节，可以按这个顺序操作。</p>
+
+        <div class="steps">
+          <article class="step">
+            <div class="step-no">01</div>
+            <div>
+              <h3>准备桌面环境</h3>
+              <p>系统托盘、本地通知、窗口行为、进程控制和本地文件守卫，都不是网页能完整替代的。</p>
+            </div>
+          </article>
+          <article class="step">
+            <div class="step-no">02</div>
+            <div>
+              <h3>安装 Windows 客户端</h3>
+              <p>推荐使用 MSI 安装包，便于完成正式安装、桌面集成以及后续验证托盘和通知行为。</p>
+            </div>
+          </article>
+          <article class="step">
+            <div class="step-no">03</div>
+            <div>
+              <h3>通过受保护会话启动 AI 代理</h3>
+              <p>让 Claude Code、Codex 或其他代理通过 AgentWall 的守卫入口启动，而不是直接裸跑。</p>
+            </div>
+          </article>
+          <article class="step">
+            <div class="step-no">04</div>
+            <div>
+              <h3>验证待审批与通知闭环</h3>
+              <p>用一条高风险命令或未知出网动作验证系统是否真的进入待审批状态，并通过通知提醒用户回来处理。</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="callout info">
+          <strong>建议：</strong>
+          第一次使用时，不要只看按钮是不是亮了。要专门验证高风险动作是否真的暂停，批准后是否真的恢复，拒绝后是否真的终止。
+        </div>
+      </section>
+
+      <section class="doc-section" id="desktop-why">
+        <h2>为什么必须做成桌面端</h2>
+        <p>这个问题最容易被误解。AgentWall 可以有官网、下载页、文档页，但完整功能不是网页端的职责。</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>网页适合做什么</h4>
+            <p>产品说明、下载承接、文档、版本说明、安装步骤、FAQ、截图展示和发布入口。</p>
+          </div>
+          <div class="card">
+            <h4>桌面端必须承担什么</h4>
+            <p>托盘常驻、窗口生命周期、系统通知、命令暂停与恢复、对本地进程和文件系统的控制、真实待审批闭环。</p>
+          </div>
+        </div>
+
+        <div class="callout warn">
+          <strong>关键点：</strong>
+          “看起来有待审批按钮”和“实际把子进程暂停住等用户批准”不是一回事。前者只是 UI，后者才是产品能力。
+        </div>
+      </section>
+
+      <section class="doc-section" id="architecture">
+        <h2>系统架构</h2>
+        <p>从职责上看，AgentWall 可以拆成四层：桌面壳、守卫控制层、规则判定层和数据留痕层。</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>1. 桌面壳</h4>
+            <p>负责窗口、托盘、通知、用户交互、关闭行为和基础设置入口。</p>
+          </div>
+          <div class="card">
+            <h4>2. 守卫控制层</h4>
+            <p>负责接住 AI 代理发起的命令、文件访问、网络请求和高风险系统动作。</p>
+          </div>
+          <div class="card">
+            <h4>3. 规则判定层</h4>
+            <p>根据策略、目录范围、会话上下文和动作类型决定放行、阻断或待审批。</p>
+          </div>
+          <div class="card">
+            <h4>4. 数据留痕层</h4>
+            <p>负责把审批结果、拦截事件、服务状态和必要日志持久化，方便审计和复盘。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="doc-section" id="approval">
+        <h2>待审批闭环是怎么工作的</h2>
+        <p>这是产品里最关键的一段链路。做不成真闭环，整个产品就会退化成“提示很多，但真正拦不住”。</p>
+
+        <ol>
+          <li>AI 代理发起高风险命令、未知网络请求或敏感操作。</li>
+          <li>AgentWall 命中规则，立刻将动作切换为待审批。</li>
+          <li>相关子进程暂停，系统托盘和本地通知提醒用户。</li>
+          <li>用户在界面里选择批准或拒绝。</li>
+          <li>批准则恢复执行并记录结果；拒绝则终止动作并记录原因。</li>
+        </ol>
+
+        <div class="terminal" aria-label="待审批流程示意">
+          <div class="terminal-head">
+            <div class="dots" aria-hidden="true">
+              <span style="background:#ef7d7d"></span>
+              <span style="background:#e6be6d"></span>
+              <span style="background:#73d39c"></span>
+            </div>
+            <div class="mono">pending approval flow</div>
+            <div>real pause required</div>
+          </div>
+          <div class="terminal-body">
+            <div><span class="shell">$</span> agentwall run --agent "claude-code" --project "./my-app"</div>
+            <div>[AgentWall] 命令守卫已接管会话</div>
+            <div>[AgentWall] 检测到高风险命令: <span class="warn-text">powershell Remove-Item ... -Recurse</span></div>
+            <div>[AgentWall] 当前状态: <span class="warn-text">Pending approval</span></div>
+            <div>[AgentWall] 已暂停相关动作并发送托盘提醒</div>
+            <div class="ok-text">[User] 批准继续</div>
+            <div class="ok-text">[AgentWall] 恢复执行并写入审批日志</div>
+            <div class="bad-text">[AgentWall] 若用户拒绝，则直接终止该动作</div>
+          </div>
+        </div>
+
+        <div class="callout danger">
+          <strong>不能接受的实现方式：</strong>
+          只在界面上显示 “Pending approval”，但后端实际已经放行、已经阻断，或者根本没有暂停子进程。
+        </div>
+      </section>
+
+      <section class="doc-section" id="features">
+        <h2>核心功能说明</h2>
+        <p>下面按用户视角展开，而不是按内部模块名堆叠。</p>
+
+        <h3>命令守卫</h3>
+        <p>重点覆盖递归删除、权限提升、系统级配置改写、未知脚本执行和超出项目边界的文件操作。</p>
+
+        <h3>敏感文件保护</h3>
+        <p>针对 <span class="shell">.env</span>、密钥目录、证书、配置文件、账号缓存和部署凭据做特别处理。</p>
+
+        <h3>网络防泄露</h3>
+        <p>重点控制代理链路、命令链路和本地策略联动，而不是以粗暴 HTTPS 中间人方式接管所有流量。</p>
+
+        <h3>行为留痕与复盘</h3>
+        <p>每次审批、拦截、放行和失败都应该留有记录，便于后续审计和问题回放。</p>
+      </section>
+
+      <section class="doc-section" id="tray-notify">
+        <h2>系统托盘与本地通知</h2>
+        <p>对于桌面工具来说，托盘和通知不是附加项，而是用户体验的基础能力。</p>
+
+        <ul>
+          <li>关闭主窗口时，应由用户明确选择“最小化到托盘”还是“直接退出”。</li>
+          <li>高风险事件进入待审批后，应触发本地通知，便于用户及时回到客户端处理。</li>
+          <li>托盘菜单至少应提供显示主窗口、查看待处理事项、退出应用等基本入口。</li>
+          <li>首次启动时，窗口应居中且尺寸适中，不应给用户“调试壳弹出来”的感觉。</li>
+        </ul>
+      </section>
+
+      <section class="doc-section" id="settings">
+        <h2>设置与持久化</h2>
+        <p>普通客户端设置如果只是本地状态占位，用户很快就会发现它们“不是真的”。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>设置类型</th>
+                <th>应该怎么做</th>
+                <th>不能停留在什么程度</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>界面偏好</td>
+                <td>窗口行为、是否最小化到托盘、通知偏好、列表展示方式等需要持久化</td>
+                <td>刷新后恢复默认，或只是前端内存态</td>
+              </tr>
+              <tr>
+                <td>守卫策略</td>
+                <td>命令规则、敏感目录、网络限制和审批模式需要写入本地配置</td>
+                <td>点了开关但实际不影响守卫逻辑</td>
+              </tr>
+              <tr>
+                <td>数据路径</td>
+                <td>应当告知用户日志、数据库、服务心跳和配置落在哪里</td>
+                <td>用户完全不知道数据在何处</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="doc-section" id="download">
+        <h2>下载与安装</h2>
+        <p>当前交付重点是 Windows 桌面客户端。官网可以承接下载，但完整能力需要通过桌面应用验证。</p>
+
+        <h3>推荐安装方式</h3>
+        <ul>
+          <li>优先使用 MSI 安装包完成安装。</li>
+          <li>安装后从开始菜单或桌面快捷方式启动客户端。</li>
+          <li>首次启动时验证主窗口是否居中、是否没有多余终端闪屏、关闭行为是否符合预期。</li>
+        </ul>
+
+        <h3>开发或调试时常见路径</h3>
+        <p>如果你在本地构建项目，MSI 产物通常可以在下面的输出目录找到：</p>
+        <p><span class="shell">agentwall/src-tauri/target/release/bundle/msi</span></p>
+      </section>
+
+      <section class="doc-section" id="paths">
+        <h2>数据目录与运行期文件</h2>
+        <p>“安装目录里文件少”并不代表 MSI 没装完整。</p>
+
+        <ul>
+          <li>安装目录一般放程序主体，比如 <span class="shell">agentwall.exe</span> 和守卫相关可执行文件。</li>
+          <li>数据库、配置、日志通常放在 AppData，或系统级的 ProgramData。</li>
+          <li>这种布局是正常的桌面应用模式，不代表缺文件。</li>
+        </ul>
+
+        <div class="callout info">
+          <strong>建议：</strong>
+          最好在设置页或文档里明确展示这些路径，避免用户因为“目录里看起来太干净”而怀疑安装失败。
+        </div>
+      </section>
+
+      <section class="doc-section" id="limits">
+        <h2>边界与限制</h2>
+        <p>把边界讲清楚，比承诺一个做不到的全能方案更重要。</p>
+
+        <ul>
+          <li>官网和网页端主要负责说明、下载、文档和预期管理。</li>
+          <li>真正的守卫能力需要桌面客户端和本地运行环境配合。</li>
+          <li>如果用户只打开官网，不安装桌面端，就无法获得完整的托盘、通知和待审批闭环能力。</li>
+          <li>产品体验的关键，不在于首页多炫，而在于高风险动作是否真的被正确接住。</li>
+        </ul>
+
+        <div class="footer">
+          这份文档的目标不是营销，而是让人读完之后，能准确理解护码墙 AgentWall 的定位、价值、限制和正确使用方式。
+        </div>
+      </section>
+    </main>
+
+    <aside class="toc">
+      <h3>On This Page</h3>
+      <nav class="toc-links" aria-label="本页目录">
+        <a href="#overview">概述</a>
+        <a href="#quickstart">快速开始</a>
+        <a href="#desktop-why">为什么必须桌面端</a>
+        <a href="#architecture">系统架构</a>
+        <a href="#approval">待审批闭环</a>
+        <a href="#features">核心功能</a>
+        <a href="#tray-notify">托盘与通知</a>
+        <a href="#settings">设置与持久化</a>
+        <a href="#download">下载与安装</a>
+        <a href="#paths">数据目录</a>
+        <a href="#limits">边界与限制</a>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>
